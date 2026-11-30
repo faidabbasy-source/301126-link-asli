@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Digital Flashcard</title>
+  <meta name="description" content="Aplikasi Flashcard IPA Bab Unsur, Senyawa, dan Campuran">
+  <meta name="theme-color" content="#111111">
+
+  <meta property="og:title" content="Digital Flashcard">
+  <meta property="og:description" content="Aplikasi Flashcard IPA Bab Unsur, Senyawa, dan Campuran">
+  <meta property="og:image" content="favicon.png">
+
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="256x256" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- DM Sans Regular, Inter ExtraLight, Archivo Narrow (pengganti Frutiger Condensed) -->
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400&family=DM+Sans:wght@400&family=Inter:wght@200&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --page: #111111;
+      --card: #1a1a1a;
+      --card-border: #2a2a2a;
+      --btn: #1c1c1c;
+      --btn-hover: #262626;
+      --btn-border: #2f2f2f;
+      --text: #f0f0f0;
+      --text-soft: #d9d9d9;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; min-height: 100%; background: var(--page); }
+
+    body {
+      color: var(--text);
+      font-family: 'DM Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+    }
+
+    /* ---------- Loading screen ---------- */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--page);
+      transition: opacity .35s ease, visibility .35s ease;
+    }
+    #loader.done { opacity: 0; visibility: hidden; }
+    .bar {
+      width: min(72vw, 380px);
+      height: 26px;
+      padding: 4px;
+      border: 3px solid #fff;
+      border-radius: 999px;
+    }
+    .bar-fill {
+      width: 4%;
+      height: 100%;
+      background: #fff;
+      border-radius: 999px;
+      transition: width .25s ease-out;
+    }
+
+    /* ---------- Card ---------- */
+    .card {
+      width: 100%;
+      max-width: 420px;
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 44px 32px 30px;
+      background: var(--card);
+      border: 2px solid var(--card-border);
+      border-radius: 36px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+    .brand .mark { width: 28.6%; height: auto; display: block; }
+    .brand .word { width: 63.1%; height: auto; display: block; }
+
+    .tagline {
+      margin: 26px 0 0;
+      text-align: center;
+      font-family: 'Frutiger Condensed', 'Frutiger LT Std', 'Frutiger', 'Archivo Narrow', 'Arial Narrow', sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text-soft);
+    }
+
+    .links {
+      width: 100%;
+      margin-top: 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 56px;
+      padding: 0 16px;
+      font: 400 20px/1 'DM Sans', system-ui, sans-serif;
+      color: var(--text);
+      text-decoration: none;
+      background: var(--btn);
+      border: 2px solid var(--btn-border);
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color .15s ease, transform .1s ease;
+    }
+    .btn:hover { background: var(--btn-hover); }
+    .btn:active { transform: scale(.98); }
+    .btn:focus-visible, .contact a:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+
+    .contact {
+      margin-top: auto;
+      padding-top: 44px;
+      text-align: center;
+    }
+    .contact h2 {
+      margin: 0 0 8px;
+      font: 400 16px/1.3 'DM Sans', system-ui, sans-serif;
+      color: var(--text);
+    }
+    .contact p {
+      margin: 0;
+      font: 200 10.7px/1.6 'Inter', system-ui, sans-serif;
+      color: var(--text-soft);
+    }
+    .contact a {
+      color: inherit;
+      text-decoration: none;
+      padding: 3px 0;
+    }
+    .contact a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ---------- Toast ---------- */
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(28px, env(safe-area-inset-bottom));
+      z-index: 50;
+      max-width: calc(100vw - 32px);
+      padding: 12px 20px;
+      font: 400 14px/1.3 'DM Sans', system-ui, sans-serif;
+      color: var(--text);
+      background: #2a2a2a;
+      border: 2px solid #3a3a3a;
+      border-radius: 999px;
+      transform: translate(-50%, 24px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease, transform .25s ease;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 380px) {
+      .card { padding: 36px 24px 26px; border-radius: 30px; }
+      .links { gap: 22px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <noscript><style>#loader { display: none; }</style></noscript>
+</head>
+<body>
+
+  <div id="loader" role="progressbar" aria-label="Memuat" aria-valuemin="0" aria-valuemax="100">
+    <div class="bar"><div class="bar-fill" id="barFill"></div></div>
+  </div>
+
+  <main class="card">
+    <div class="brand">
+      <img class="mark" src="assets/logo-mark.png" alt="" width="539" height="700">
+      <img class="word" src="assets/logo-text.png" alt="Digital Flashcard" width="415" height="150">
+    </div>
+
+    <p class="tagline">Aplikasi Flashcard<br>IPA Bab Unsur, Senyawa, dan Campuran</p>
+
+    <nav class="links" aria-label="Tautan utama">
+      <a class="btn" id="downloadBtn" href="Digital%20Flashcard.apk" download="Digital Flashcard.apk">Download Aplikasi</a>
+      <a class="btn" href="website/">Coba Website Aplikasi</a>
+      <a class="btn" href="https://drive.google.com/drive/folders/1Lx6ThCEeyP2KH2d5FFlrgvDQLohBkY0Y" target="_blank" rel="noopener noreferrer">Informasi Lainnya</a>
+    </nav>
+
+    <section class="contact">
+      <h2>Contact Us</h2>
+      <p>
+        Achmad Faid Abbasy / <a href="mailto:faidabbasy@gmail.com">faidabbasy@gmail.com</a><br>
+        Razqa Abiyyu Khiyar / <a href="https://www.instagram.com/smpit_arj/" target="_blank" rel="noopener noreferrer">smpit_arj</a> on instagram
+      </p>
+    </section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      /* ----- Loading bar ----- */
+      var loader = document.getElementById('loader');
+      var fill = document.getElementById('barFill');
+      var start = Date.now();
+      var progress = 4;
+      var finished = false;
+
+      function set(p) {
+        progress = p;
+        fill.style.width = p + '%';
+        loader.setAttribute('aria-valuenow', Math.round(p));
+      }
+
+      var timer = setInterval(function () {
+        if (finished) return;
+        // naik pelan-pelan, berhenti di 90% sampai halaman benar-benar siap
+        set(progress + (90 - progress) * 0.18);
+      }, 120);
+
+      function finish() {
+        if (finished) return;
+        finished = true;
+        clearInterval(timer);
+        var wait = Math.max(0, 600 - (Date.now() - start)); // tampil minimal 0,6 detik
+        setTimeout(function () {
+          set(100);
+          setTimeout(function () { loader.classList.add('done'); }, 300);
+        }, wait);
+      }
+
+      var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+      var loaded = new Promise(function (res) {
+        if (document.readyState === 'complete') res();
+        else window.addEventListener('load', res);
+      });
+      Promise.all([loaded, fontsReady]).then(finish);
+      setTimeout(finish, 4000); // jaga-jaga kalau font lambat
+
+      /* ----- Toast ----- */
+      var toast = document.getElementById('toast');
+      var toastTimer;
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 3200);
+      }
+
+      document.getElementById('downloadBtn').addEventListener('click', function () {
+        showToast('Download dimulai: Digital Flashcard.apk');
+      });
+    })();
+  </script>
+</body>
+</html>
